@@ -27,13 +27,20 @@ const bosses={
  magma:{name:'CINDER COLOSSUS',hp:350,damage:16,speed:1.75,colour:'#a9533f',accent:'#ef9a65',pattern:'burst'},
  witch:{name:'THE DUSK WITCH',hp:225,damage:10,speed:2.05,colour:'#526b86',accent:'#9db8d8',pattern:'orb'}
 };
-let blob={x:165,y:535,hp:100,max:100,damage:12,speed:1,dodge:.12,level:1},hazards=[],boosts={vitality:0,fang:0,quickening:0},boss=null,projectiles=[],particles=[],running=false,ended=false,won=0,episode=1,points=0,elapsed=0,last=0,attackAt=0,bossAt=0,phase=1,raf=0,fast=false,feedText='The arena waits. Start the experiment.';
+let blob={x:165,y:535,vx:0,vy:0,hp:100,max:100,damage:12,speed:1,dodge:.12,level:1},hazards=[],boosts={vitality:0,fang:0,quickening:0},boss=null,projectiles=[],particles=[],running=false,ended=false,won=0,episode=1,points=0,elapsed=0,last=0,attackAt=0,bossAt=0,phase=1,raf=0,fast=false,feedText='The arena waits. Start the experiment.';
 const rand=(a,b)=>Math.random()*(b-a)+a,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function glide(a,dx,dy,speed,dt,response=.19){
+ const n=Math.hypot(dx,dy)||1, targetX=dx/n*speed,targetY=dy/n*speed;
+ const blend=1-Math.exp(-response*dt);
+ a.vx=(a.vx||0)+(targetX-(a.vx||0))*blend;
+ a.vy=(a.vy||0)+(targetY-(a.vy||0))*blend;
+ a.x+=a.vx*dt;a.y+=a.vy*dt;
+}
 function say(s){feedText=s;$('feed').textContent=s}
-function makeBoss(){let key=$('bossSelect').value;if(key==='random')key=Object.keys(bosses)[Math.floor(Math.random()*3)];let base=bosses[key];let scale=1+won*.42+Math.pow(won,1.35)*.10;return {...base,hp:Math.round(base.hp*scale),max:Math.round(base.hp*scale),x:270,y:300,attack:base.damage*(1+won*.24+Math.pow(won,1.2)*.045),speed:base.speed*(1+Math.min(1.1,won*.07)),cooldown:Math.max(620,1700-won*105),phase:1,windup:0}}
+function makeBoss(){let key=$('bossSelect').value;if(key==='random')key=Object.keys(bosses)[Math.floor(Math.random()*3)];let base=bosses[key];let scale=1+won*.42+Math.pow(won,1.35)*.10;return {...base,hp:Math.round(base.hp*scale),max:Math.round(base.hp*scale),x:270,y:300,vx:0,vy:0,attack:base.damage*(1+won*.24+Math.pow(won,1.2)*.045),speed:base.speed*(1+Math.min(1.1,won*.07)),cooldown:Math.max(620,1700-won*105),phase:1,windup:0}}
 function updateStats(){$('episode').textContent=String(episode).padStart(3,'0');$('epHud').textContent=String(episode).padStart(3,'0');$('wins').textContent=won;$('level').textContent=blob.level;$('points').textContent=points;$('hpStat').textContent=blob.max;$('dmgStat').textContent=blob.damage;$('speedStat').textContent=blob.speed.toFixed(1);$('dodgeStat').textContent=Math.round(blob.dodge*100)+'%';let rows=[['VITALITY',boosts.vitality],['VOID FANG',boosts.fang],['QUICKENING',boosts.quickening]].filter(x=>x[1]>0);$('boostList').innerHTML=rows.length?rows.map(x=>'<div class="boost-row"><span>'+x[0]+'</span><b>×'+x[1]+'</b></div>').join(''):'<div class="boost-row"><span>NONE</span><b>—</b></div>'}
 function bars(){$('blobHpText').textContent=Math.max(0,Math.ceil(blob.hp))+' / '+blob.max;$('bossHpText').textContent=Math.max(0,Math.ceil(boss?.hp||0))+' / '+(boss?.max||0);$('blobBar').style.width=Math.max(0,blob.hp/blob.max*100)+'%';$('bossBar').style.width=Math.max(0,(boss?.hp||0)/(boss?.max||1)*100)+'%'}
-function start(){if(running)return;boss=makeBoss();blob.hp=blob.max;blob.x=165;blob.y=535;boss.x=270;boss.y=300;projectiles=[];particles=[];hazards=[];elapsed=0;phase=1;running=true;ended=false;attackAt=0;bossAt=0;$('result').classList.remove('show');$('upgrade').classList.remove('show');$('bossName').textContent=boss.name;$('bossBarName').textContent=boss.name;$('threat').textContent='THREAT LEVEL '+['I','II','III','IV','V','VI','VII','VIII','IX','X'][Math.min(9,won)];$('phaseLabel').textContent='BOSS ENCOUNTER';$('battleStatus').textContent='RUNNING';say('The gates open. '+boss.name+' enters the arena.');bars();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function start(){if(running)return;boss=makeBoss();blob.hp=blob.max;blob.x=165;blob.y=535;blob.vx=blob.vy=0;boss.x=270;boss.y=300;boss.vx=boss.vy=0;projectiles=[];particles=[];hazards=[];elapsed=0;phase=1;running=true;ended=false;attackAt=0;bossAt=0;$('result').classList.remove('show');$('upgrade').classList.remove('show');$('bossName').textContent=boss.name;$('bossBarName').textContent=boss.name;$('threat').textContent='THREAT LEVEL '+['I','II','III','IV','V','VI','VII','VIII','IX','X'][Math.min(9,won)];$('phaseLabel').textContent='BOSS ENCOUNTER';$('battleStatus').textContent='RUNNING';say('The gates open. '+boss.name+' enters the arena.');bars();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
 function burst(x,y,color,n=12){for(let i=0;i<n;i++){let a=rand(0,Math.PI*2),s=rand(1,4);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(18,36),color})}}
 function shoot(from,to,damage,speed,color,r=7){let dx=to.x-from.x,dy=to.y-from.y,d=Math.hypot(dx,dy)||1;projectiles.push({x:from.x,y:from.y,vx:dx/d*speed,vy:dy/d*speed,damage,color,r,life:150,team:from===blob?'blob':'boss'})}
 function loop(now){if(!running)return;let dt=Math.min(34,now-last)/16.67*(fast?2:1);last=now;elapsed+=dt*16.67;think(dt,now);updateWorld(dt);draw();bars();$('clock').textContent=fmt(elapsed/1000);if(blob.hp<=0){finish(false);return}if(boss.hp<=0){finish(true);return}raf=requestAnimationFrame(loop)}
@@ -42,24 +49,24 @@ function think(dt,now){
  const d=dist(blob,boss), angle=Math.atan2(blob.y-boss.y,blob.x-boss.x);
  const enraged=phase===2, aggression=enraged?1.35:1;
  // Each boss has its own movement brain, not just a different projectile.
+ let bx=0,by=0;
  if(boss.pattern==='slam'){
-   // Warden relentlessly closes distance, then commits to a clearly telegraphed leap.
-   if(d>82){boss.x+=Math.cos(angle)*boss.speed*1.25*dt*1.0;boss.y+=Math.sin(angle)*boss.speed*1.25*dt}
+   // Heavy Warden advances with a weighty, accelerating glide.
+   if(d>82){bx=Math.cos(angle)*1.25;by=Math.sin(angle)*1.25}
  }else if(boss.pattern==='burst'){
-   // Colossus tries to hold the middle and cut off the blob's escape route.
-   const desired=d>190?1:d<135?-0.8:0;
-   boss.x+=Math.cos(angle)*boss.speed*desired*dt;
-   boss.y+=Math.sin(angle)*boss.speed*desired*dt;
-   boss.x+=Math.cos(angle+Math.PI/2)*Math.sin(elapsed*.0012)*.45*dt;
-   boss.y+=Math.sin(angle+Math.PI/2)*Math.sin(elapsed*.0012)*.45*dt;
+   // Colossus makes broad, deliberate adjustments around the arena centre.
+   const radial=d>190?1:d<135?-.8:0, orbit=Math.sin(elapsed*.0012)*.42;
+   bx=Math.cos(angle)*radial+Math.cos(angle+Math.PI/2)*orbit;
+   by=Math.sin(angle)*radial+Math.sin(angle+Math.PI/2)*orbit;
  }else{
-   // Witch kites away when approached and circles while lining up shots.
-   const retreat=d<175?-1:d>245?0.65:0;
-   boss.x+=Math.cos(angle)*boss.speed*retreat*dt;
-   boss.y+=Math.sin(angle)*boss.speed*retreat*dt;
-   boss.x+=Math.cos(angle+Math.PI/2)*boss.speed*1.25*dt;
-   boss.y+=Math.sin(angle+Math.PI/2)*boss.speed*.9*dt;
+   // Witch retreats and sweeps around the target in a smooth arc.
+   const retreat=d<175?-1:d>245?.65:0;
+   bx=Math.cos(angle)*retreat+Math.cos(angle+Math.PI/2)*1.15;
+   by=Math.sin(angle)*retreat+Math.sin(angle+Math.PI/2)*.85;
  }
+ glide(boss,bx,by,boss.speed,dt,.13);
+ if(boss.x<65||boss.x>475)boss.vx*=-.45;
+ if(boss.y<235||boss.y>590)boss.vy*=-.45;
  boss.x=Math.max(65,Math.min(475,boss.x));boss.y=Math.max(235,Math.min(590,boss.y));
  // Blob AI: circle-strafe, close in when safe, retreat from an active tell.
  const toward=Math.atan2(boss.y-blob.y,boss.x-blob.x);
@@ -67,8 +74,11 @@ function think(dt,now){
  const desired=danger?155:112;
  const radial=d>desired?1:d<desired*.72?-0.7:0;
  const strafe=Math.sin(elapsed*.0022)*.8;
- blob.x+=(Math.cos(toward)*radial+Math.cos(toward+Math.PI/2)*strafe)*blob.speed*3.8*dt;
- blob.y+=(Math.sin(toward)*radial+Math.sin(toward+Math.PI/2)*strafe)*blob.speed*2.5*dt;
+ const moveX=Math.cos(toward)*radial+Math.cos(toward+Math.PI/2)*strafe;
+ const moveY=Math.sin(toward)*radial+Math.sin(toward+Math.PI/2)*strafe;
+ glide(blob,moveX,moveY,blob.speed*3.15,dt,.24);
+ if(blob.x<55||blob.x>485)blob.vx*=-.5;
+ if(blob.y<230||blob.y>760)blob.vy*=-.5;
  blob.x=Math.max(55,Math.min(485,blob.x));blob.y=Math.max(230,Math.min(760,blob.y));
  if(now-attackAt>Math.max(260,620/blob.speed)){attackAt=now;shoot(blob,boss,blob.damage,8,'#c99be5',5)}
  // Bosses choose attacks on a rhythm; phase two shortens recovery and adds pressure.
@@ -125,16 +135,16 @@ function draw(){let w=540,h=960;ctx.clearRect(0,0,w,h);let g=ctx.createLinearGra
  // actors' ground shadows
  for(let a of [blob,boss].filter(Boolean)){ctx.fillStyle='#05040888';ctx.beginPath();ctx.ellipse(a.x,a.y+17,a===blob?27:42,10,0,0,Math.PI*2);ctx.fill()}
  // boss sprite
- if(boss){ctx.save();ctx.translate(boss.x,boss.y);let pulse=1+Math.sin(elapsed*.008)*.025;ctx.scale(pulse,pulse);ctx.fillStyle=boss.colour;ctx.beginPath();if(boss.pattern==='slam'){ctx.moveTo(-34,20);ctx.lineTo(-29,-25);ctx.lineTo(-15,-48);ctx.lineTo(-5,-27);ctx.lineTo(7,-55);ctx.lineTo(22,-25);ctx.lineTo(36,20);ctx.quadraticCurveTo(0,42,-34,20)}else if(boss.pattern==='burst'){ctx.moveTo(-35,28);ctx.lineTo(-25,-24);ctx.lineTo(-8,-42);ctx.lineTo(0,-24);ctx.lineTo(14,-50);ctx.lineTo(30,-15);ctx.lineTo(38,28);ctx.closePath()}else{ctx.arc(0,0,35,0,Math.PI*2)}ctx.fill();ctx.strokeStyle=boss.accent;ctx.lineWidth=3;ctx.stroke();ctx.fillStyle=boss.accent;ctx.fillRect(-17,-7,8,5);ctx.fillRect(10,-7,8,5);if(boss.windup>0){ctx.strokeStyle=boss.accent;ctx.globalAlpha=.6;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,55+(42-boss.windup)*1.4,0,Math.PI*2);ctx.stroke()}ctx.restore()}
+ if(boss){ctx.save();ctx.translate(boss.x,boss.y);ctx.rotate(Math.max(-.12,Math.min(.12,(boss.vx||0)*.035)));let pulse=1+Math.sin(elapsed*.006)*.025;ctx.scale(pulse,pulse);ctx.fillStyle=boss.colour;ctx.beginPath();if(boss.pattern==='slam'){ctx.moveTo(-34,20);ctx.lineTo(-29,-25);ctx.lineTo(-15,-48);ctx.lineTo(-5,-27);ctx.lineTo(7,-55);ctx.lineTo(22,-25);ctx.lineTo(36,20);ctx.quadraticCurveTo(0,42,-34,20)}else if(boss.pattern==='burst'){ctx.moveTo(-35,28);ctx.lineTo(-25,-24);ctx.lineTo(-8,-42);ctx.lineTo(0,-24);ctx.lineTo(14,-50);ctx.lineTo(30,-15);ctx.lineTo(38,28);ctx.closePath()}else{ctx.arc(0,0,35,0,Math.PI*2)}ctx.fill();ctx.strokeStyle=boss.accent;ctx.lineWidth=3;ctx.stroke();ctx.fillStyle=boss.accent;ctx.fillRect(-17,-7,8,5);ctx.fillRect(10,-7,8,5);if(boss.windup>0){ctx.strokeStyle=boss.accent;ctx.globalAlpha=.6;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,55+(42-boss.windup)*1.4,0,Math.PI*2);ctx.stroke()}ctx.restore()}
  // blob body
- ctx.save();ctx.translate(blob.x,blob.y+Math.sin(elapsed*.012)*2);let squish=1+Math.sin(elapsed*.014)*.075;ctx.scale(1/squish,squish);let bg=ctx.createRadialGradient(-9,-17,3,0,0,39);bg.addColorStop(0,'#b18ac8');bg.addColorStop(.45,'#654779');bg.addColorStop(1,'#21152b');ctx.fillStyle=bg;ctx.strokeStyle='#c19bd6';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-31,15);ctx.quadraticCurveTo(-45,-2,-25,-28);ctx.quadraticCurveTo(-8,-45,14,-34);ctx.quadraticCurveTo(42,-20,32,13);ctx.quadraticCurveTo(25,39,-5,36);ctx.quadraticCurveTo(-29,37,-31,15);ctx.fill();ctx.stroke();ctx.fillStyle='#f0d9ff';ctx.shadowColor='#d6a8f4';ctx.shadowBlur=10;ctx.beginPath();ctx.ellipse(-11,1,4,6,-.2,0,Math.PI*2);ctx.ellipse(12,1,4,6,.2,0,Math.PI*2);ctx.fill();ctx.restore();
+ ctx.save();const bob=Math.sin(elapsed*.018)*2.8,lean=Math.max(-.16,Math.min(.16,(blob.vx||0)*.035));ctx.translate(blob.x,blob.y+bob);ctx.rotate(lean);let stride=Math.min(1,Math.hypot(blob.vx||0,blob.vy||0)/3);let squish=1+Math.sin(elapsed*.022)*(.035+.055*stride);ctx.scale(1/squish,squish);let bg=ctx.createRadialGradient(-9,-17,3,0,0,39);bg.addColorStop(0,'#b18ac8');bg.addColorStop(.45,'#654779');bg.addColorStop(1,'#21152b');ctx.fillStyle=bg;ctx.strokeStyle='#c19bd6';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-31,15);ctx.quadraticCurveTo(-45,-2,-25,-28);ctx.quadraticCurveTo(-8,-45,14,-34);ctx.quadraticCurveTo(42,-20,32,13);ctx.quadraticCurveTo(25,39,-5,36);ctx.quadraticCurveTo(-29,37,-31,15);ctx.fill();ctx.stroke();ctx.fillStyle='#f0d9ff';ctx.shadowColor='#d6a8f4';ctx.shadowBlur=10;ctx.beginPath();ctx.ellipse(-11,1,4,6,-.2,0,Math.PI*2);ctx.ellipse(12,1,4,6,.2,0,Math.PI*2);ctx.fill();ctx.restore();
  // projectiles and impact particles
  for(let h of hazards){ctx.save();ctx.globalAlpha=.18+.22*Math.sin(elapsed*.025);ctx.fillStyle=h.color;ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.85;ctx.strokeStyle=h.color;ctx.lineWidth=3;ctx.beginPath();ctx.arc(h.x,h.y,h.r*(1-h.life/h.max*.18),0,Math.PI*2);ctx.stroke();ctx.restore()}for(let p of projectiles){ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=15;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}ctx.shadowBlur=0;for(let p of particles){ctx.globalAlpha=Math.max(0,p.life/36);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3)}ctx.globalAlpha=1;
  if(boss?.windup>0){ctx.strokeStyle=boss.accent;ctx.globalAlpha=.7;ctx.lineWidth=2;ctx.beginPath();ctx.arc(boss.x,boss.y,55,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
 }
 function finish(victory){running=false;ended=true;$('battleStatus').textContent=victory?'VICTORY':'DEFEAT';$('result').classList.add('show');$('resultKicker').textContent='EXPERIMENT '+String(episode).padStart(3,'0')+' COMPLETE';$('resultTitle').textContent=victory?'VICTORY':'THE BLOB HAS FALLEN';$('resultText').textContent=victory?'The blob defeated '+boss.name+'. Battle duration: '+fmt(elapsed/1000)+'. One evolution point earned.':'The blob was defeated by '+boss.name+' after '+fmt(elapsed/1000)+'. Reset the run to begin again.';$('resultAction').textContent=victory?'EVOLVE BLOB':'NEW RUN';if(victory){won++;points++;blob.level++;updateStats();$('resultAction').onclick=()=>{ $('result').classList.remove('show');showUpgrades()}}else{$('resultAction').onclick=()=>resetRun()}}
 function showUpgrades(){let opts=[{name:'VITALITY',desc:'+25 maximum health. Restore to full health. Current stacks: '+boosts.vitality,apply:()=>{blob.max+=25;blob.hp=blob.max;boosts.vitality++}},{name:'VOID FANG',desc:'+4 attack damage. Current stacks: '+boosts.fang,apply:()=>{blob.damage+=4;boosts.fang++}},{name:'QUICKENING',desc:'+0.15 movement speed and +3% dodge. Current stacks: '+boosts.quickening,apply:()=>{blob.speed+=.15;blob.dodge=Math.min(.4,blob.dodge+.03);boosts.quickening++}}];$('choices').innerHTML='';for(let o of opts){let b=document.createElement('button');b.className='choice';b.innerHTML='<strong>'+o.name+'</strong><span>'+o.desc+'</span>';b.onclick=()=>{o.apply();points=Math.max(0,points-1);episode++;updateStats();$('upgrade').classList.remove('show');$('bossSelect').selectedIndex=(episode-1)%3;$('phaseLabel').textContent='NEXT TRIAL AWAITS';$('battleStatus').textContent='READY';say(o.name+' mutation integrated. Prepare for the next encounter.');bars();};$('choices').append(b)}$('upgrade').classList.add('show')}
-function resetRun(){running=false;cancelAnimationFrame(raf);blob={x:165,y:535,hp:100,max:100,damage:12,speed:1,dodge:.12,level:1};boosts={vitality:0,fang:0,quickening:0};won=0;episode=1;points=0;boss=null;elapsed=0;projectiles=[];particles=[];hazards=[];$('result').classList.remove('show');$('upgrade').classList.remove('show');$('battleStatus').textContent='STANDBY';$('phaseLabel').textContent='BOSS ENCOUNTER';$('bossName').textContent='THE HOLLOW WARDEN';$('bossBarName').textContent='THE HOLLOW WARDEN';$('clock').textContent='00:00';say('The arena waits. Start the experiment.');updateStats();bars();draw()}
+function resetRun(){running=false;cancelAnimationFrame(raf);blob={x:165,y:535,vx:0,vy:0,hp:100,max:100,damage:12,speed:1,dodge:.12,level:1};boosts={vitality:0,fang:0,quickening:0};won=0;episode=1;points=0;boss=null;elapsed=0;projectiles=[];particles=[];hazards=[];$('result').classList.remove('show');$('upgrade').classList.remove('show');$('battleStatus').textContent='STANDBY';$('phaseLabel').textContent='BOSS ENCOUNTER';$('bossName').textContent='THE HOLLOW WARDEN';$('bossBarName').textContent='THE HOLLOW WARDEN';$('clock').textContent='00:00';say('The arena waits. Start the experiment.');updateStats();bars();draw()}
 $('start').onclick=start;$('reset').onclick=resetRun;$('speed').onclick=()=>{fast=!fast;$('speed').textContent=fast?'SPEED 2×':'SPEED 1×'};$('record').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else $('frame').requestFullscreen?.()};updateStats();draw();bars();
 })();
 </script></body></html>
