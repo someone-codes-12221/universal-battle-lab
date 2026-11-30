@@ -23,14 +23,14 @@
 (()=>{
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 const bosses={
- warden:{name:'THE HOLLOW WARDEN',hp:260,damage:12,speed:0.58,colour:'#8f729f',accent:'#c6a4d8',pattern:'slam'},
- magma:{name:'CINDER COLOSSUS',hp:350,damage:16,speed:0.43,colour:'#a9533f',accent:'#ef9a65',pattern:'burst'},
- witch:{name:'THE DUSK WITCH',hp:225,damage:10,speed:0.68,colour:'#526b86',accent:'#9db8d8',pattern:'orb'}
+ warden:{name:'THE HOLLOW WARDEN',hp:260,damage:12,speed:2.25,colour:'#8f729f',accent:'#c6a4d8',pattern:'slam'},
+ magma:{name:'CINDER COLOSSUS',hp:350,damage:16,speed:1.75,colour:'#a9533f',accent:'#ef9a65',pattern:'burst'},
+ witch:{name:'THE DUSK WITCH',hp:225,damage:10,speed:2.05,colour:'#526b86',accent:'#9db8d8',pattern:'orb'}
 };
 let blob={x:165,y:535,hp:100,max:100,damage:12,speed:1,dodge:.12,level:1},hazards=[],boosts={vitality:0,fang:0,quickening:0},boss=null,projectiles=[],particles=[],running=false,ended=false,won=0,episode=1,points=0,elapsed=0,last=0,attackAt=0,bossAt=0,phase=1,raf=0,fast=false,feedText='The arena waits. Start the experiment.';
 const rand=(a,b)=>Math.random()*(b-a)+a,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function say(s){feedText=s;$('feed').textContent=s}
-function makeBoss(){let key=$('bossSelect').value;if(key==='random')key=Object.keys(bosses)[Math.floor(Math.random()*3)];let base=bosses[key];let scale=1+won*.42+Math.pow(won,1.35)*.10;return {...base,hp:Math.round(base.hp*scale),max:Math.round(base.hp*scale),x:270,y:300,attack:base.damage*(1+won*.24+Math.pow(won,1.2)*.045),speed:base.speed*(1+Math.min(1.25,won*.085)),cooldown:Math.max(620,1700-won*105),phase:1,windup:0}}
+function makeBoss(){let key=$('bossSelect').value;if(key==='random')key=Object.keys(bosses)[Math.floor(Math.random()*3)];let base=bosses[key];let scale=1+won*.42+Math.pow(won,1.35)*.10;return {...base,hp:Math.round(base.hp*scale),max:Math.round(base.hp*scale),x:270,y:300,attack:base.damage*(1+won*.24+Math.pow(won,1.2)*.045),speed:base.speed*(1+Math.min(1.1,won*.07)),cooldown:Math.max(620,1700-won*105),phase:1,windup:0}}
 function updateStats(){$('episode').textContent=String(episode).padStart(3,'0');$('epHud').textContent=String(episode).padStart(3,'0');$('wins').textContent=won;$('level').textContent=blob.level;$('points').textContent=points;$('hpStat').textContent=blob.max;$('dmgStat').textContent=blob.damage;$('speedStat').textContent=blob.speed.toFixed(1);$('dodgeStat').textContent=Math.round(blob.dodge*100)+'%';let rows=[['VITALITY',boosts.vitality],['VOID FANG',boosts.fang],['QUICKENING',boosts.quickening]].filter(x=>x[1]>0);$('boostList').innerHTML=rows.length?rows.map(x=>'<div class="boost-row"><span>'+x[0]+'</span><b>×'+x[1]+'</b></div>').join(''):'<div class="boost-row"><span>NONE</span><b>—</b></div>'}
 function bars(){$('blobHpText').textContent=Math.max(0,Math.ceil(blob.hp))+' / '+blob.max;$('bossHpText').textContent=Math.max(0,Math.ceil(boss?.hp||0))+' / '+(boss?.max||0);$('blobBar').style.width=Math.max(0,blob.hp/blob.max*100)+'%';$('bossBar').style.width=Math.max(0,(boss?.hp||0)/(boss?.max||1)*100)+'%'}
 function start(){if(running)return;boss=makeBoss();blob.hp=blob.max;blob.x=165;blob.y=535;boss.x=270;boss.y=300;projectiles=[];particles=[];hazards=[];elapsed=0;phase=1;running=true;ended=false;attackAt=0;bossAt=0;$('result').classList.remove('show');$('upgrade').classList.remove('show');$('bossName').textContent=boss.name;$('bossBarName').textContent=boss.name;$('threat').textContent='THREAT LEVEL '+['I','II','III','IV','V','VI','VII','VIII','IX','X'][Math.min(9,won)];$('phaseLabel').textContent='BOSS ENCOUNTER';$('battleStatus').textContent='RUNNING';say('The gates open. '+boss.name+' enters the arena.');bars();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
@@ -44,7 +44,7 @@ function think(dt,now){
  // Each boss has its own movement brain, not just a different projectile.
  if(boss.pattern==='slam'){
    // Warden relentlessly closes distance, then commits to a clearly telegraphed leap.
-   if(d>82){boss.x+=Math.cos(angle)*boss.speed*1.25*dt;boss.y+=Math.sin(angle)*boss.speed*1.25*dt}
+   if(d>82){boss.x+=Math.cos(angle)*boss.speed*1.25*dt*1.0;boss.y+=Math.sin(angle)*boss.speed*1.25*dt}
  }else if(boss.pattern==='burst'){
    // Colossus tries to hold the middle and cut off the blob's escape route.
    const desired=d>190?1:d<135?-0.8:0;
@@ -57,7 +57,7 @@ function think(dt,now){
    const retreat=d<175?-1:d>245?0.65:0;
    boss.x+=Math.cos(angle)*boss.speed*retreat*dt;
    boss.y+=Math.sin(angle)*boss.speed*retreat*dt;
-   boss.x+=Math.cos(angle+Math.PI/2)*boss.speed*.9*dt;
+   boss.x+=Math.cos(angle+Math.PI/2)*boss.speed*1.25*dt;
    boss.y+=Math.sin(angle+Math.PI/2)*boss.speed*.9*dt;
  }
  boss.x=Math.max(65,Math.min(475,boss.x));boss.y=Math.max(235,Math.min(590,boss.y));
@@ -67,7 +67,7 @@ function think(dt,now){
  const desired=danger?155:112;
  const radial=d>desired?1:d<desired*.72?-0.7:0;
  const strafe=Math.sin(elapsed*.0022)*.8;
- blob.x+=(Math.cos(toward)*radial+Math.cos(toward+Math.PI/2)*strafe)*blob.speed*2.5*dt;
+ blob.x+=(Math.cos(toward)*radial+Math.cos(toward+Math.PI/2)*strafe)*blob.speed*3.8*dt;
  blob.y+=(Math.sin(toward)*radial+Math.sin(toward+Math.PI/2)*strafe)*blob.speed*2.5*dt;
  blob.x=Math.max(55,Math.min(485,blob.x));blob.y=Math.max(230,Math.min(760,blob.y));
  if(now-attackAt>Math.max(260,620/blob.speed)){attackAt=now;shoot(blob,boss,blob.damage,8,'#c99be5',5)}
@@ -123,11 +123,11 @@ function draw(){let w=540,h=960;ctx.clearRect(0,0,w,h);let g=ctx.createLinearGra
  ctx.fillStyle='#211a27';ctx.beginPath();ctx.moveTo(0,650);ctx.lineTo(540,650);ctx.lineTo(540,960);ctx.lineTo(0,960);ctx.fill();
  ctx.strokeStyle='#705978';ctx.globalAlpha=.28;ctx.lineWidth=2;for(let y=680;y<960;y+=55){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(540,y);ctx.stroke()}for(let x=0;x<540;x+=75){ctx.beginPath();ctx.moveTo(x,650);ctx.lineTo(x-25,960);ctx.stroke()}ctx.globalAlpha=1;
  // actors' ground shadows
- for(let a of [blob,boss]){ctx.fillStyle='#05040888';ctx.beginPath();ctx.ellipse(a.x,a.y+17,a===blob?27:42,10,0,0,Math.PI*2);ctx.fill()}
+ for(let a of [blob,boss].filter(Boolean)){ctx.fillStyle='#05040888';ctx.beginPath();ctx.ellipse(a.x,a.y+17,a===blob?27:42,10,0,0,Math.PI*2);ctx.fill()}
  // boss sprite
  if(boss){ctx.save();ctx.translate(boss.x,boss.y);let pulse=1+Math.sin(elapsed*.008)*.025;ctx.scale(pulse,pulse);ctx.fillStyle=boss.colour;ctx.beginPath();if(boss.pattern==='slam'){ctx.moveTo(-34,20);ctx.lineTo(-29,-25);ctx.lineTo(-15,-48);ctx.lineTo(-5,-27);ctx.lineTo(7,-55);ctx.lineTo(22,-25);ctx.lineTo(36,20);ctx.quadraticCurveTo(0,42,-34,20)}else if(boss.pattern==='burst'){ctx.moveTo(-35,28);ctx.lineTo(-25,-24);ctx.lineTo(-8,-42);ctx.lineTo(0,-24);ctx.lineTo(14,-50);ctx.lineTo(30,-15);ctx.lineTo(38,28);ctx.closePath()}else{ctx.arc(0,0,35,0,Math.PI*2)}ctx.fill();ctx.strokeStyle=boss.accent;ctx.lineWidth=3;ctx.stroke();ctx.fillStyle=boss.accent;ctx.fillRect(-17,-7,8,5);ctx.fillRect(10,-7,8,5);if(boss.windup>0){ctx.strokeStyle=boss.accent;ctx.globalAlpha=.6;ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,55+(42-boss.windup)*1.4,0,Math.PI*2);ctx.stroke()}ctx.restore()}
  // blob body
- ctx.save();ctx.translate(blob.x,blob.y+Math.sin(elapsed*.012)*2);let squish=1+Math.sin(elapsed*.014)*.045;ctx.scale(1/squish,squish);let bg=ctx.createRadialGradient(-9,-17,3,0,0,39);bg.addColorStop(0,'#b18ac8');bg.addColorStop(.45,'#654779');bg.addColorStop(1,'#21152b');ctx.fillStyle=bg;ctx.strokeStyle='#c19bd6';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-31,15);ctx.quadraticCurveTo(-45,-2,-25,-28);ctx.quadraticCurveTo(-8,-45,14,-34);ctx.quadraticCurveTo(42,-20,32,13);ctx.quadraticCurveTo(25,39,-5,36);ctx.quadraticCurveTo(-29,37,-31,15);ctx.fill();ctx.stroke();ctx.fillStyle='#f0d9ff';ctx.shadowColor='#d6a8f4';ctx.shadowBlur=10;ctx.beginPath();ctx.ellipse(-11,1,4,6,-.2,0,Math.PI*2);ctx.ellipse(12,1,4,6,.2,0,Math.PI*2);ctx.fill();ctx.restore();
+ ctx.save();ctx.translate(blob.x,blob.y+Math.sin(elapsed*.012)*2);let squish=1+Math.sin(elapsed*.014)*.075;ctx.scale(1/squish,squish);let bg=ctx.createRadialGradient(-9,-17,3,0,0,39);bg.addColorStop(0,'#b18ac8');bg.addColorStop(.45,'#654779');bg.addColorStop(1,'#21152b');ctx.fillStyle=bg;ctx.strokeStyle='#c19bd6';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-31,15);ctx.quadraticCurveTo(-45,-2,-25,-28);ctx.quadraticCurveTo(-8,-45,14,-34);ctx.quadraticCurveTo(42,-20,32,13);ctx.quadraticCurveTo(25,39,-5,36);ctx.quadraticCurveTo(-29,37,-31,15);ctx.fill();ctx.stroke();ctx.fillStyle='#f0d9ff';ctx.shadowColor='#d6a8f4';ctx.shadowBlur=10;ctx.beginPath();ctx.ellipse(-11,1,4,6,-.2,0,Math.PI*2);ctx.ellipse(12,1,4,6,.2,0,Math.PI*2);ctx.fill();ctx.restore();
  // projectiles and impact particles
  for(let h of hazards){ctx.save();ctx.globalAlpha=.18+.22*Math.sin(elapsed*.025);ctx.fillStyle=h.color;ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=.85;ctx.strokeStyle=h.color;ctx.lineWidth=3;ctx.beginPath();ctx.arc(h.x,h.y,h.r*(1-h.life/h.max*.18),0,Math.PI*2);ctx.stroke();ctx.restore()}for(let p of projectiles){ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=15;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}ctx.shadowBlur=0;for(let p of particles){ctx.globalAlpha=Math.max(0,p.life/36);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3)}ctx.globalAlpha=1;
  if(boss?.windup>0){ctx.strokeStyle=boss.accent;ctx.globalAlpha=.7;ctx.lineWidth=2;ctx.beginPath();ctx.arc(boss.x,boss.y,55,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1}
