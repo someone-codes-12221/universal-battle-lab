@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#100c16">
+<title>BLOBBBOUND — Episode Composer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+:root{--bg:#100c16;--panel:#191320;--violet:#a77ac7;--bone:#e9dfeb;--muted:#b5a9ba;--ember:#c66b51;--line:rgba(190,151,211,.34)}
+*{box-sizing:border-box}body{margin:0;background:#09070c;color:var(--bone);font-family:'IBM Plex Mono',monospace;min-height:100vh}button,input{font:inherit}
+.app{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:24px;max-width:1280px;margin:auto;padding:22px}
+.controls{background:#15101b;border:1px solid #382b42;border-radius:10px;padding:18px;height:max-content;position:sticky;top:16px}
+h1,h2,.serif{font-family:'Cinzel',serif;letter-spacing:.08em}.kicker{font-size:10px;letter-spacing:.2em;color:var(--violet)}h1{font-size:20px;margin:8px 0}.sub{font-size:11px;color:#a99eae;line-height:1.6;margin:0 0 18px}
+.field{display:grid;gap:6px;margin:12px 0}label{font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:#b8a9c0}
+input{width:100%;background:#0b0910;border:1px solid #45364d;color:#eee3f1;padding:9px;border-radius:4px;outline:none}input:focus{border-color:var(--violet)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:16px}button{border:1px solid #76568b;color:#eadff0;background:#261b30;padding:10px 8px;border-radius:4px;cursor:pointer;font-size:10px}button:hover{background:#382642}button.primary{background:#74518a;border-color:#a17cba;color:white}button.active{outline:1px solid #d2b2e5;background:#4a3458}
+.note{font-size:9px;line-height:1.6;color:#93879b;margin-top:14px}
+.preview{display:flex;justify-content:center;align-items:flex-start;min-width:0}
+.frame{width:min(100%,460px);aspect-ratio:9/16;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#55415f 0,#292032 30%,#100c16 72%);border:1px solid #4d3a57;box-shadow:0 20px 80px #000;isolation:isolate}
+.scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(180deg,rgba(8,6,12,.1),rgba(8,6,12,.28) 35%,rgba(8,6,12,.82))}
+.arch{position:absolute;inset:0;opacity:.8;background:linear-gradient(90deg,transparent 0 7%,#17121e 7% 12%,transparent 12% 88%,#17121e 88% 93%,transparent 93%),linear-gradient(180deg,transparent 0 18%,#17121e 18% 21%,transparent 21%);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.pillar{position:absolute;top:0;bottom:25%;width:10%;background:linear-gradient(90deg,#17121d,#3b2d42,#15101b);border-inline:1px solid #6d5575;opacity:.8}.pillar.left{left:8%}.pillar.right{right:8%}
+.floor{position:absolute;left:-10%;right:-10%;bottom:0;height:36%;background:repeating-linear-gradient(0deg,transparent 0 35px,rgba(188,151,205,.12) 36px 37px),repeating-linear-gradient(90deg,#211a29 0 70px,#3b2b43 71px 73px);transform:perspective(250px) rotateX(18deg);transform-origin:bottom}
+.mist{position:absolute;inset:22% 0 18%;background:radial-gradient(ellipse,rgba(156,112,178,.25),transparent 68%);filter:blur(18px)}
+.topbar{position:absolute;top:4%;left:7%;right:7%;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:9px}.brand{font:600 12px Cinzel,serif;letter-spacing:.2em;color:#e1cce9}.episode{font-size:8px;letter-spacing:.14em;color:#d1c3d5}
+.stage{position:absolute;top:12%;left:7%;right:7%;text-align:center}.eyebrow{font-size:8px;letter-spacing:.28em;color:#d1b4e1}.stage h2{font-size:clamp(19px,5vw,28px);margin:7px 0 4px;text-shadow:0 2px 14px #09050d}.threat{display:inline-block;border:1px solid rgba(199,112,86,.7);color:#e3a28e;padding:4px 9px;font-size:8px;letter-spacing:.15em;background:rgba(25,12,17,.48)}
+.center{position:absolute;top:28%;left:9%;right:9%;height:36%;display:grid;place-items:center}.blob{width:105px;height:78px;background:radial-gradient(ellipse at 38% 25%,#6e527c,#211a29 62%,#100c16);border:2px solid #9571a7;border-radius:55% 48% 42% 46%/65% 60% 38% 35%;box-shadow:0 0 32px #9e6fbd55;position:relative}.blob:before,.blob:after{content:"";position:absolute;top:35px;width:7px;height:5px;background:#c79ce2;border-radius:50%;box-shadow:0 0 8px #c79ce2}.blob:before{left:31px}.blob:after{right:31px}.placeholder{position:absolute;bottom:0;font-size:8px;letter-spacing:.15em;color:#c9b4d3;background:#0c0911a8;padding:5px 8px}
+.hud{position:absolute;bottom:6%;left:7%;right:7%;display:grid;gap:8px}.hp-card,.log{background:rgba(13,9,17,.86);border:1px solid rgba(184,145,203,.42);padding:8px 10px;backdrop-filter:blur(5px)}.hp-head{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.08em;margin-bottom:6px}.name{font-family:Cinzel,serif;font-weight:700}.value{color:#d4c4da}.track{height:6px;background:#392c40;overflow:hidden}.fill{height:100%;width:80%;background:linear-gradient(90deg,#79548e,#c4a0d4);transition:width .2s}.fill.boss{background:linear-gradient(90deg,#88473f,#d17a61)}.log-title{font-size:8px;letter-spacing:.2em;color:#c3a6d2;margin-bottom:5px}.log-line{font-size:8px;line-height:1.55;color:#c8bdce;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.footer{display:flex;justify-content:space-between;color:#c4b5ca;font-size:8px;letter-spacing:.1em}.overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(8,5,12,.72);backdrop-filter:blur(3px);padding:10%}.overlay.show{display:flex}.overlay-box{border-block:1px solid #b18bc5;padding:22px 8px;width:100%;background:rgba(13,9,17,.65)}.big{font:700 27px Cinzel,serif;letter-spacing:.1em;color:#f0e5f2}.small{font-size:9px;letter-spacing:.22em;color:#c1a2d1;margin-top:8px}.result{font-size:11px;color:#d6c5dd;margin-top:14px}
+@media(max-width:850px){.app{grid-template-columns:1fr;padding:12px}.controls{position:static}.preview{grid-row:1}.frame{width:min(100%,390px)}}@media(max-width:420px){.app{padding:8px;gap:12px}.controls{padding:14px}.frame{width:100%}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="controls"><div class="kicker">BLOBBOUND / VIDEO TOOL</div><h1>EPISODE COMPOSER</h1><p class="sub">Compose the reusable vertical episode overlay. The battle scene and every HUD element are separate layers.</p>
+<div class="field"><label for="episode">Episode number</label><input id="episode" value="001"></div>
+<div class="field"><label for="boss">Boss name</label><input id="boss" value="THE HOLLOW KING"></div>
+<div class="field"><label for="threat">Threat level</label><input id="threat" value="IV"></div>
+<div class="field"><label for="blobHp">Blob HP (current / max)</label><input id="blobHp" value="84 / 100"></div>
+<div class="field"><label for="bossHp">Boss HP (current / max)</label><input id="bossHp" value="720 / 900"></div>
+<div class="field"><label for="duration">Battle time</label><input id="duration" value="00:14"></div>
+<div class="field"><label for="log1">Battle log line 1</label><input id="log1" value="[12.4s] Blob dodged an attack."></div>
+<div class="field"><label for="log2">Battle log line 2</label><input id="log2" value="[13.1s] Critical hit: 24 damage."></div>
+<div class="field"><label for="log3">Battle log line 3</label><input id="log3" value="[14.8s] Boss entered phase 2."></div>
+<div class="field"><label for="blobPercent">Blob health (%)</label><input id="blobPercent" type="range" min="0" max="100" value="84"></div>
+<div class="field"><label for="bossPercent">Boss health (%)</label><input id="bossPercent" type="range" min="0" max="100" value="80"></div>
+<div class="actions"><button class="active" data-stage="intro">Intro</button><button data-stage="battle">Battle</button><button data-stage="result">Result</button><button data-stage="evolution">Evolution</button><button class="primary" id="fullscreen">Fullscreen</button><button id="reset">Reset demo</button></div>
+<p class="note">Prototype only: values are manually editable demo data. Live simulation data and video capture will be connected in a later step.</p></aside>
+<main class="preview"><section class="frame" id="frame"><div class="scene"><div class="arch"></div><div class="pillar left"></div><div class="pillar right"></div><div class="mist"></div><div class="floor"></div></div>
+<header class="topbar"><div class="brand">BLOBBOUND</div><div class="episode">EXPERIMENT <span id="episodeOut">001</span></div></header>
+<section class="stage"><div class="eyebrow" id="stageLabel">BOSS ENCOUNTER</div><h2 id="bossOut">THE HOLLOW KING</h2><span class="threat" id="threatOut">THREAT LEVEL IV</span></section>
+<div class="center"><div class="blob"></div><div class="placeholder">BATTLE VISUALS / CHARACTER LAYER</div></div>
+<section class="hud"><div class="hp-card"><div class="hp-head"><span class="name">BLOB</span><span class="value" id="blobHpOut">84 / 100 HP</span></div><div class="track"><div class="fill" id="blobFill"></div></div></div>
+<div class="hp-card"><div class="hp-head"><span class="name" id="bossHpName">THE HOLLOW KING</span><span class="value" id="bossHpOut">720 / 900 HP</span></div><div class="track"><div class="fill boss" id="bossFill"></div></div></div>
+<div class="log"><div class="log-title">BATTLE RECORD</div><div class="log-line" id="log1Out"></div><div class="log-line" id="log2Out"></div><div class="log-line" id="log3Out"></div></div>
+<div class="footer"><span>BATTLE TIME <b id="durationOut">00:14</b></span><span id="footerStage">ENCOUNTER INCOMING</span></div></section>
+<div class="overlay" id="overlay"><div class="overlay-box"><div class="small" id="overlayEyebrow">EXPERIMENT 001</div><div class="big" id="overlayTitle">VICTORY</div><div class="result" id="overlaySub">THE HOLLOW KING HAS FALLEN</div></div></div>
+</section></main></div>
+<script>
+const $=id=>document.getElementById(id);
+function update(){let boss=$('boss').value.toUpperCase();$('episodeOut').textContent=$('episode').value;$('bossOut').textContent=boss;$('bossHpName').textContent=boss;$('threatOut').textContent='THREAT LEVEL '+$('threat').value.toUpperCase();$('blobHpOut').textContent=$('blobHp').value+' HP';$('bossHpOut').textContent=$('bossHp').value+' HP';$('durationOut').textContent=$('duration').value;$('blobFill').style.width=$('blobPercent').value+'%';$('bossFill').style.width=$('bossPercent').value+'%';['log1','log2','log3'].forEach(id=>$(id+'Out').textContent=$(id).value)}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('input',update));
+const stages={intro:{label:'BOSS ENCOUNTER',footer:'ENCOUNTER INCOMING'},battle:{label:'COMBAT IN PROGRESS',footer:'LIVE SIMULATION'},result:{label:'EXPERIMENT COMPLETE',footer:'BATTLE CONCLUDED',title:'VICTORY',sub:'THE BOSS HAS FALLEN'},evolution:{label:'EVOLUTION RECORD',footer:'UPGRADE PHASE',title:'EVOLUTION',sub:'STAT INCREASES RECORDED'}};
+function setStage(key){let s=stages[key];document.querySelectorAll('[data-stage]').forEach(b=>b.classList.toggle('active',b.dataset.stage===key));$('stageLabel').textContent=s.label;$('footerStage').textContent=s.footer;$('overlay').classList.toggle('show',!!s.title);if(s.title){$('overlayEyebrow').textContent='EXPERIMENT '+$('episode').value;$('overlayTitle').textContent=s.title;$('overlaySub').textContent=key==='result'?$('boss').value.toUpperCase()+' — BATTLE CONCLUDED':s.sub}}
+document.querySelectorAll('[data-stage]').forEach(b=>b.addEventListener('click',()=>setStage(b.dataset.stage)));
+$('fullscreen').addEventListener('click',()=>$('frame').requestFullscreen?.());
+$('reset').addEventListener('click',()=>{let d={episode:'001',boss:'THE HOLLOW KING',threat:'IV',blobHp:'84 / 100',bossHp:'720 / 900',duration:'00:14',log1:'[12.4s] Blob dodged an attack.',log2:'[13.1s] Critical hit: 24 damage.',log3:'[14.8s] Boss entered phase 2.',blobPercent:84,bossPercent:80};Object.entries(d).forEach(([id,v])=>$(id).value=v);update();setStage('intro')});
+update();setStage('intro');
+</script>
+</body></html>
